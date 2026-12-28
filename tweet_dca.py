@@ -2,6 +2,7 @@ import os
 import re
 from datetime import date, datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 import requests
@@ -9,6 +10,9 @@ import requests
 BASE_DIR = Path(__file__).resolve().parent
 DAILY_CSV = BASE_DIR / "btc_10y_daily.csv"
 DCA_CSV = BASE_DIR / "btc_dca_1_to_10_years.csv"
+
+DEFAULT_START_DATE = "2026-12-29"  # Day 1
+EASTERN_TZ = ZoneInfo("America/New_York")
 
 TOKEN_URL = "https://api.x.com/2/oauth2/token"
 TWEETS_URL = "https://api.x.com/2/tweets"
@@ -30,11 +34,15 @@ def _require_env(name: str) -> str:
     return value
 
 
-def _tracking_day(daily_df: pd.DataFrame) -> int:
-    start_raw = os.getenv("TRACKING_START_DATE", "").strip()
+def _tracking_day(daily_df: pd.DataFrame | None = None) -> int:
+    start_raw = os.getenv("TRACKING_START_DATE", DEFAULT_START_DATE).strip()
     if start_raw:
         start_day = datetime.strptime(start_raw, "%Y-%m-%d").date()
-        return max(1, (date.today() - start_day).days + 1)
+        today_et = datetime.now(EASTERN_TZ).date()
+        return (today_et - start_day).days + 1
+
+    if daily_df is None or daily_df.empty:
+        return 1
 
     date_col = "Date" if "Date" in daily_df.columns else daily_df.columns[0]
     latest_day = datetime.strptime(str(daily_df[date_col].iloc[-1])[:10], "%Y-%m-%d").date()
@@ -42,7 +50,7 @@ def _tracking_day(daily_df: pd.DataFrame) -> int:
 
 
 def format_tweet(daily_csv: Path = DAILY_CSV, dca_csv: Path = DCA_CSV) -> str:
-    daily_df = pd.read_csv(daily_csv)
+    daily_df = pd.read_csv(daily_csv) if daily_csv.exists() else None
     dca_df = pd.read_csv(dca_csv)
 
     if "Years" in dca_df.columns:
