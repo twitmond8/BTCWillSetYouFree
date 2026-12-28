@@ -48,11 +48,13 @@ jobs:
         run: python tweet_dca.py
 
       - name: Save rotated X refresh token
-        if: ${{ env.DRY_RUN != 'true' && hashFiles('/tmp/x_refresh_token') != '' }}
         env:
           GH_TOKEN: ${{ secrets.GH_PAT }}
         run: |
           if [ -f /tmp/x_refresh_token ]; then
             gh secret set X_REFRESH_TOKEN --body "$(cat /tmp/x_refresh_token)"
             rm -f /tmp/x_refresh_token
+            echo "Saved rotated X_REFRESH_TOKEN."
+          else
+            echo "No rotated refresh token file found; skipping."
           fi
