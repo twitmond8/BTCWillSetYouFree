@@ -1,0 +1,20 @@
+# Secrets & local environment variables
+.env
+.env.*
+*.pem
+x_refresh_token*
+
+# Python artifacts & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+
+# macOS / VS Code clutter
+.DS_Store
+.vscode/
+
+# Optional: large temporary data dumps (keeps your daily CSVs tracked)
+*.parquet
