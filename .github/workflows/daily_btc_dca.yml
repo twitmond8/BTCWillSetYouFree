@@ -39,7 +39,7 @@ jobs:
 
       - name: Tweet daily DCA summary
         env:
-          DRY_RUN: "true"
+          DRY_RUN: "false"
           TRACKING_START_DATE: "2026-12-29"
           X_CLIENT_ID: ${{ secrets.X_CLIENT_ID }}
           X_CLIENT_SECRET: ${{ secrets.X_CLIENT_SECRET }}
