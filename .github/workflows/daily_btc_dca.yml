@@ -1,0 +1,58 @@
+name: Daily BTC DCA & Tweet
+
+on:
+  schedule:
+    - cron: "30 13 * * *" # 8:30 AM EST (13:30 UTC) daily
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  run-and-post:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run BTC aggregation
+        run: python btc_aggregation.py
+
+      - name: Commit updated CSVs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add btc_10y_daily.csv btc_dca_1_to_10_years.csv
+          if ! git diff --staged --quiet; then
+            git commit -m "Daily BTC DCA update"
+            git push
+          fi
+
+      - name: Tweet daily DCA summary
+        env:
+          DRY_RUN: "true"
+          TRACKING_START_DATE: "2026-12-28"
+          X_CLIENT_ID: ${{ secrets.X_CLIENT_ID }}
+          X_CLIENT_SECRET: ${{ secrets.X_CLIENT_SECRET }}
+          X_REFRESH_TOKEN: ${{ secrets.X_REFRESH_TOKEN }}
+          NEW_REFRESH_TOKEN_FILE: /tmp/x_refresh_token
+        run: python tweet_dca.py
+
+      - name: Save rotated X refresh token
+        if: ${{ env.DRY_RUN != 'true' && hashFiles('/tmp/x_refresh_token') != '' }}
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: |
+          if [ -f /tmp/x_refresh_token ]; then
+            gh secret set X_REFRESH_TOKEN --body "$(cat /tmp/x_refresh_token)"
+            rm -f /tmp/x_refresh_token
+          fi
