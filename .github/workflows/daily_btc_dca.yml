@@ -48,6 +48,7 @@ jobs:
         run: python tweet_dca.py
 
       - name: Save rotated X refresh token
+        if: ${{ hashFiles('/tmp/x_refresh_token') != '' }}        
         env:
           GH_TOKEN: ${{ secrets.GH_PAT }}
         run: |
